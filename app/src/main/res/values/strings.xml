@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">PrepBoard</string>
+    <string name="tagline">Practice natural English interviews, catch mistakes, and build your personal Q&amp;A bank.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="nav_interview">Interview</string>
+    <string name="nav_bank">Q&amp;A Bank</string>
+    <string name="nav_history">History</string>
+    <string name="mode_interview">Interview Me</string>
+    <string name="mode_research">Topic Brief</string>
+    <string name="mode_coach">Best Answer</string>
+    <string name="mode_quiz">Saved Quiz</string>
+    <string name="deep_thinking">Deep Think</string>
+    <string name="voice_practice">Voice</string>
+    <string name="save_qa">Save Q&amp;A</string>
+    <string name="saved_qa">Saved</string>
+    <string name="add_question">Add Q&amp;A</string>
+    <string name="practice_all_saved">Quiz Me on Saved</string>
+    <string name="empty_bank_title">Your Q&amp;A bank is ready</string>
+    <string name="empty_bank_body">Save polished answers from the Interview board or add your own questions to revisit anytime.</string>
+    <string name="empty_history_title">No sessions yet</string>
+    <string name="empty_history_body">Every interview, topic brief, and Urdu-to-English coaching chat is automatically saved here.</string>
+    <string name="mic_permission_needed">Allow microphone permission to speak your answer or Urdu thought.</string>
+    <string name="composer_hint_interview">Answer in English or Urdu…</string>
+    <string name="composer_hint_research">Enter a topic like Pakistan, CPEC, or AI…</string>
+    <string name="composer_hint_coach">Paste a question or Urdu thought to polish…</string>
+    <string name="composer_hint_quiz">Reply with your answer to the saved question…</string>
+    <string name="sign_out">Sign out</string>
+    <string name="new_session">New chat</string>
+</resources>

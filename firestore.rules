@@ -1,0 +1,161 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedStringList(value, maxItems) {
+      return value is list && value.size() <= maxItems && (value.size() == 0 || value[0] is string);
+    }
+
+    function isValidQaItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.question is string && data.question.size() >= 2 && data.question.size() <= 1500 &&
+        data.answer is string && data.answer.size() <= 6000 &&
+        data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 80 &&
+        data.sourceLanguage is string && data.sourceLanguage in ['EN', 'UR', 'MIXED'] &&
+        data.mastery is string && data.mastery in ['NEW', 'PRACTICING', 'MASTERED'] &&
+        data.practiceCount is int && data.practiceCount >= 0 && data.practiceCount <= 100000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time &&
+        (!('originalDraft' in data) || (data.originalDraft is string && data.originalDraft.size() <= 3000)) &&
+        (!('keyPoints' in data) || isBoundedStringList(data.keyPoints, 12)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+        (!('lastScore' in data) || (data.lastScore is int && data.lastScore >= 0 && data.lastScore <= 10)) &&
+        (!('lastPracticedAt' in data) || (data.lastPracticedAt is timestamp && data.lastPracticedAt <= request.time));
+    }
+
+    function isValidSession(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 100 &&
+        data.mode is string && data.mode in ['INTERVIEW', 'RESEARCH', 'COACH_ANSWER', 'SAVED_QUIZ'] &&
+        data.deepThinking is bool &&
+        data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 50000 &&
+        data.mistakesCaught is int && data.mistakesCaught >= 0 && data.mistakesCaught <= 50000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time &&
+        (!('avgScore' in data) || (data.avgScore is number && data.avgScore >= 0 && data.avgScore <= 10)) &&
+        (!('lastPreview' in data) || (data.lastPreview is string && data.lastPreview.size() <= 240));
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.role is string && data.role in ['USER', 'MODEL'] &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 16000 &&
+        data.savedToBank is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        (!('relatedQuestion' in data) || (data.relatedQuestion is string && data.relatedQuestion.size() <= 1500)) &&
+        (!('correctedVersion' in data) || (data.correctedVersion is string && data.correctedVersion.size() <= 6000)) &&
+        (!('mistakes' in data) || isBoundedStringList(data.mistakes, 15)) &&
+        (!('improvements' in data) || isBoundedStringList(data.improvements, 12)) &&
+        (!('score' in data) || (data.score is int && data.score >= 0 && data.score <= 10)) &&
+        (!('englishFromUrdu' in data) || (data.englishFromUrdu is string && data.englishFromUrdu.size() <= 4000)) &&
+        (!('sourceLabel' in data) || (data.sourceLabel is string && data.sourceLabel.size() <= 200));
+    }
+
+    match /users/{userId}/qa_items/{itemId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(itemId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(itemId) &&
+        incoming().keys().hasAll(['userId', 'question', 'answer', 'topic', 'sourceLanguage', 'mastery', 'practiceCount', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'userId', 'question', 'answer', 'topic', 'sourceLanguage', 'mastery',
+          'originalDraft', 'keyPoints', 'notes', 'practiceCount', 'lastScore',
+          'lastPracticedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidQaItem(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(itemId) &&
+        isValidQaItem(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'question', 'answer', 'topic', 'sourceLanguage', 'mastery',
+          'originalDraft', 'keyPoints', 'notes', 'practiceCount', 'lastScore',
+          'lastPracticedAt', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(itemId);
+    }
+
+    match /users/{userId}/sessions/{sessionId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(sessionId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(sessionId) &&
+        incoming().keys().hasAll(['userId', 'title', 'topic', 'mode', 'deepThinking', 'messageCount', 'mistakesCaught', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'userId', 'title', 'topic', 'mode', 'deepThinking',
+          'messageCount', 'mistakesCaught', 'avgScore', 'lastPreview',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidSession(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(sessionId) &&
+        isValidSession(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'topic', 'mode', 'deepThinking',
+          'messageCount', 'mistakesCaught', 'avgScore', 'lastPreview', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(sessionId);
+
+      match /messages/{messageId} {
+        allow list: if isOwner(userId) && isValidId(sessionId);
+        allow get: if isOwner(userId) && isValidId(sessionId) && isValidId(messageId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(sessionId) &&
+          isValidId(messageId) &&
+          incoming().keys().hasAll(['userId', 'role', 'text', 'savedToBank', 'createdAt']) &&
+          incoming().keys().hasOnly([
+            'userId', 'role', 'text', 'relatedQuestion', 'correctedVersion',
+            'mistakes', 'improvements', 'score', 'englishFromUrdu',
+            'sourceLabel', 'savedToBank', 'createdAt'
+          ]) &&
+          isValidChatMessage(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(sessionId) &&
+          isValidId(messageId) &&
+          isValidChatMessage(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().role == existing().role &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['savedToBank']);
+
+        allow delete: if isOwner(userId) && isValidId(sessionId) && isValidId(messageId);
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "PrepBoard",
+  "description": "AI interview chat board with mistake correction, topic research, Urdu-to-English answer coaching, voice practice, and a saved Q&A bank.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

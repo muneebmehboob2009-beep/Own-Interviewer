@@ -1,0 +1,79 @@
+{
+  "entities": {
+    "QaItem": {
+      "title": "QaItem",
+      "description": "A saved interview question and its best English answer, with optional Urdu draft, key talking points, and practice progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "question": { "type": "string", "description": "Interview question text (2-1500 chars)." },
+        "answer": { "type": "string", "description": "Polished English or user-written answer (0-6000 chars)." },
+        "topic": { "type": "string", "description": "Category or interest tag such as Pakistan, Career, or Social Media (1-80 chars)." },
+        "sourceLanguage": { "type": "string", "enum": ["EN", "UR", "MIXED"], "description": "Original input language." },
+        "mastery": { "type": "string", "enum": ["NEW", "PRACTICING", "MASTERED"], "description": "Self-tracked readiness level." },
+        "originalDraft": { "type": "string", "description": "Optional original Urdu or rough draft before polishing (0-3000 chars)." },
+        "keyPoints": { "type": "array", "description": "Optional list of up to 12 concise talking points to include in answers." },
+        "notes": { "type": "string", "description": "Optional personal study notes (0-1000 chars)." },
+        "practiceCount": { "type": "integer", "description": "Number of times the user practiced this question (>= 0)." },
+        "lastScore": { "type": "integer", "description": "Optional most recent coaching score (0-10)." },
+        "lastPracticedAt": { "type": "string", "format": "date-time", "description": "Optional server timestamp of last practice (FieldValue.serverTimestamp())." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "question", "answer", "topic", "sourceLanguage", "mastery", "practiceCount", "createdAt", "updatedAt"]
+    },
+    "InterviewSession": {
+      "title": "InterviewSession",
+      "description": "Metadata for a saved interview, topic research, coaching, or saved-bank quiz chat session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "title": { "type": "string", "description": "Short session title (1-120 chars)." },
+        "topic": { "type": "string", "description": "Primary topic discussed (1-100 chars)." },
+        "mode": { "type": "string", "enum": ["INTERVIEW", "RESEARCH", "COACH_ANSWER", "SAVED_QUIZ"], "description": "Active chat board mode." },
+        "deepThinking": { "type": "boolean", "description": "Whether high-thinking mode was used." },
+        "messageCount": { "type": "integer", "description": "Total saved messages in this session (>= 0)." },
+        "mistakesCaught": { "type": "integer", "description": "Total mistakes surfaced by coach in this session (>= 0)." },
+        "avgScore": { "type": "number", "description": "Optional running average score (0-10)." },
+        "lastPreview": { "type": "string", "description": "Optional preview snippet of the latest message (0-240 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "title", "topic", "mode", "deepThinking", "messageCount", "mistakesCaught", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A single message turn in an interview session, including optional structured mistake feedback and Urdu-to-English conversion.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "role": { "type": "string", "enum": ["USER", "MODEL"], "description": "Speaker role." },
+        "text": { "type": "string", "description": "Primary message body (1-16000 chars)." },
+        "relatedQuestion": { "type": "string", "description": "Optional question linked to this answer or coaching turn (0-1500 chars)." },
+        "correctedVersion": { "type": "string", "description": "Optional polished natural English answer (0-6000 chars)." },
+        "mistakes": { "type": "array", "description": "Optional list of up to 15 detected mistakes with fixes." },
+        "improvements": { "type": "array", "description": "Optional list of up to 12 improvement tips or talking points." },
+        "score": { "type": "integer", "description": "Optional clarity and answer score (0-10)." },
+        "englishFromUrdu": { "type": "string", "description": "Optional English translation when input was Urdu/mixed (0-4000 chars)." },
+        "sourceLabel": { "type": "string", "description": "Optional research/context note label (0-200 chars)." },
+        "savedToBank": { "type": "boolean", "description": "Whether this turn has been saved to the Q&A bank." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "role", "text", "savedToBank", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/qa_items/{itemId}": {
+      "schema": { "$ref": "QaItem" },
+      "description": "Per-user persistent Q&A bank for interview preparation and quiz replay."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "InterviewSession" },
+      "description": "Per-user history of interview, research, and coaching sessions."
+    },
+    "/users/{userId}/sessions/{sessionId}/messages/{messageId}": {
+      "schema": { "$ref": "ChatMessage" },
+      "description": "Ordered message turns and coaching breakdowns within a session."
+    }
+  }
+}
